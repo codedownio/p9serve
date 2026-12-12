@@ -9,6 +9,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+func hostOpenFlags(flags p9.OpenFlags) int {
+	return int(flags)
+}
+
 func hostErrno(e syscall.Errno) linux.Errno {
 	return linux.Errno(e)
 }

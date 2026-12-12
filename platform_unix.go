@@ -90,7 +90,7 @@ func (fs *filesystem) lookup(dir, name string) (string, info, error) {
 }
 
 func (fs *filesystem) openFile(path string, flags p9.OpenFlags, perm p9.FileMode) (*os.File, error) {
-	fd, err := unix.Open(path, int(flags)|unix.O_NOFOLLOW|unix.O_CLOEXEC, uint32(perm))
+	fd, err := unix.Open(path, hostOpenFlags(flags)|unix.O_NOFOLLOW|unix.O_CLOEXEC, uint32(perm))
 	if err != nil {
 		return nil, errno(err)
 	}

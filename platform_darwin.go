@@ -57,3 +57,32 @@ func (fs *filesystem) statfs(path string) (p9.FSStat, error) {
 }
 
 const utimeOmit = -2
+
+// linuxOpenFlags pairs each Linux open flag a client can send with its Darwin value. Flags with no
+// Darwin equivalent (O_DIRECT, O_LARGEFILE, O_NOATIME) are dropped.
+var linuxOpenFlags = []struct {
+	linux p9.OpenFlags
+	host  int
+}{
+	{0o100, unix.O_CREAT},
+	{0o200, unix.O_EXCL},
+	{0o400, unix.O_NOCTTY},
+	{0o1000, unix.O_TRUNC},
+	{0o2000, unix.O_APPEND},
+	{0o4000, unix.O_NONBLOCK},
+	{0o10000, unix.O_DSYNC},
+	{0o200000, unix.O_DIRECTORY},
+	{0o400000, unix.O_NOFOLLOW},
+	{0o4000000, unix.O_SYNC},
+}
+
+func hostOpenFlags(flags p9.OpenFlags) int {
+	// The access mode has the same values on both.
+	host := int(flags & 3)
+	for _, f := range linuxOpenFlags {
+		if flags&f.linux != 0 {
+			host |= f.host
+		}
+	}
+	return host
+}
