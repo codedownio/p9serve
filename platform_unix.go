@@ -127,7 +127,14 @@ func (fs *filesystem) unlink(path string, dir bool) error {
 	if dir {
 		return errno(unix.Rmdir(path))
 	}
-	return errno(unix.Unlink(path))
+	err := unix.Unlink(path)
+	// POSIX says EPERM for a directory, which is what Darwin returns; Linux clients expect EISDIR.
+	if err == unix.EPERM {
+		if fi, statErr := fs.lstat(path); statErr == nil && fi.mode.IsDir() {
+			return linux.EISDIR
+		}
+	}
+	return errno(err)
 }
 
 func (fs *filesystem) rename(from, to string) error {
