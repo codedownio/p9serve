@@ -34,6 +34,15 @@ func platformFlags(flags *flag.FlagSet) {
 	flags.Func("dir-mode", "permission bits every directory reports, in octal (default 755)", parseMode(&dirPermissions))
 }
 
+// partialRead reports whether a read error only means there is more to read. Stdin can be a
+// message-mode pipe, as it is under a parent running GHC's native I/O manager. Reading one into
+// a buffer smaller than the rest of the pipe message fills the buffer and fails with
+// ERROR_MORE_DATA, and the next read carries on from there. Pipe messages don't line up with 9p
+// messages, so that is an ordinary short read.
+func partialRead(err error) bool {
+	return errors.Is(err, windows.ERROR_MORE_DATA)
+}
+
 func parseMode(into *uint) func(string) error {
 	return func(s string) error {
 		mode, err := strconv.ParseUint(s, 8, 32)

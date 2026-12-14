@@ -143,3 +143,31 @@ func TestLongPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMessageModeStdin(t *testing.T) {
+	t.Run("one 9p message per pipe message", func(t *testing.T) {
+		s := newPipeSession(t)
+		s.send(twrite(3, 0, "hello"))
+		s.expect(msgRwrite, 3)
+		s.wantContents("hello")
+	})
+
+	t.Run("two 9p messages in one pipe message", func(t *testing.T) {
+		s := newPipeSession(t)
+		s.send(append(twrite(3, 0, "hello"), twrite(4, 5, " world")...))
+		s.expect(msgRwrite, 3, 4)
+		s.wantContents("hello world")
+	})
+
+	t.Run("a 9p message split across pipe messages", func(t *testing.T) {
+		s := newPipeSession(t)
+		// The cuts fall inside the header, the fixed fields and the data.
+		m := twrite(3, 0, "hello")
+		s.send(m[:4])
+		s.send(m[4:10])
+		s.send(m[10:25])
+		s.send(m[25:])
+		s.expect(msgRwrite, 3)
+		s.wantContents("hello")
+	})
+}
