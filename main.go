@@ -86,8 +86,15 @@ func serveTCP(server *p9.Server, addr string) error {
 // offers one, which a pipe rejects.
 type plainReader struct{ r io.ReadCloser }
 
-func (p plainReader) Read(b []byte) (int, error) { return p.r.Read(b) }
-func (p plainReader) Close() error               { return p.r.Close() }
+func (p plainReader) Read(b []byte) (int, error) {
+	n, err := p.r.Read(b)
+	if partialRead(err) {
+		return n, nil
+	}
+	return n, err
+}
+
+func (p plainReader) Close() error { return p.r.Close() }
 
 type plainWriter struct{ w io.WriteCloser }
 

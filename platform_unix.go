@@ -18,6 +18,10 @@ import (
 
 func platformFlags(*flag.FlagSet) {}
 
+// partialRead reports whether a read error only means there is more to read. Pipes here are
+// byte streams, which have no such error.
+func partialRead(error) bool { return false }
+
 func newFilesystem(root string) (*filesystem, error) {
 	abs, err := filepath.Abs(root)
 	if err != nil {
